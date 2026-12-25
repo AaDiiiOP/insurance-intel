@@ -41,6 +41,17 @@ import db
 # --------------------------------------------------------------------------
 COOKIE_NAME = "aurevia_session"
 COOKIE_SECURE = os.getenv("AUTH_COOKIE_SECURE", "false").lower() == "true"
+# v0.18.0: "lax" (default) when the browser reaches the API on the same site
+# (local, or the Vercel /api rewrite); "none" only if the frontend calls a
+# backend on another domain directly (needs AUTH_COOKIE_SECURE=true).
+COOKIE_SAMESITE = os.getenv("AUTH_COOKIE_SAMESITE", "lax").strip().lower()
+if COOKIE_SAMESITE not in ("lax", "strict", "none"):
+    COOKIE_SAMESITE = "lax"
+# v0.18.0: behind a hosting proxy every request arrives from the proxy's
+# address, so the per-IP sign-in limit would count all users together. Set
+# AUTH_CLIENT_IP_HEADER (e.g. x-forwarded-for) ONLY when the backend is
+# reached through such a proxy; the first address in that header is used.
+CLIENT_IP_HEADER = os.getenv("AUTH_CLIENT_IP_HEADER", "").strip().lower()
 SESSION_HOURS = int(os.getenv("AUTH_SESSION_HOURS", "12"))
 IDLE_MINUTES = int(os.getenv("AUTH_IDLE_MINUTES", "120"))
 LOGIN_WINDOW_MINUTES = int(os.getenv("AUTH_LOGIN_WINDOW_MINUTES", "15"))
@@ -269,7 +280,14 @@ def verify_password(stored_hash: str | None, password: str) -> bool:
 
 
 def client_ip(request: Request | None) -> str | None:
-    if request is None or request.client is None:
+    if request is None:
+        return None
+    if CLIENT_IP_HEADER:
+        raw = request.headers.get(CLIENT_IP_HEADER, "")
+        first = raw.split(",")[0].strip()
+        if first:
+            return first[:64]
+    if request.client is None:
         return None
     return request.client.host
 
@@ -296,11 +314,11 @@ def create_session(conn, user: dict, organization_id: str, request: Request | No
 
 def set_session_cookie(response, token: str) -> None:
     response.set_cookie(COOKIE_NAME, token, max_age=SESSION_HOURS * 3600, httponly=True,
-                        secure=COOKIE_SECURE, samesite="lax", path="/")
+                        secure=COOKIE_SECURE, samesite=COOKIE_SAMESITE, path="/")
 
 
 def clear_session_cookie(response) -> None:
-    response.delete_cookie(COOKIE_NAME, path="/", secure=COOKIE_SECURE, httponly=True, samesite="lax")
+    response.delete_cookie(COOKIE_NAME, path="/", secure=COOKIE_SECURE, httponly=True, samesite=COOKIE_SAMESITE)
 
 
 def _load_context(token: str | None, ip: str | None) -> AuthContext | None:

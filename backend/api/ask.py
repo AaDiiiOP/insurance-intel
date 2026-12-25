@@ -32,8 +32,8 @@ def chat_ask(body: ChatIn, x_organization_id: str | None = Header(None)):
         raise HTTPException(
             status_code=503,
             detail=(
-                f"Ollama is not reachable at {OLLAMA_HOST}, or "
-                f"'{llm.OLLAMA_MODEL}' is not pulled."
+                f"The AI model is not available ({llm.ENDPOINT_LABEL}, "
+                f"model '{llm.OLLAMA_MODEL}')."
             ),
         )
     _require_search_ready()

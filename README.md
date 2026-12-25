@@ -1,6 +1,6 @@
 # Aurevia BrokerOS
 
-**Version: 0.17.0** (see `frontend/package.json` — the one version number
+**Version: 0.18.0** (see `frontend/package.json` — the one version number
 for the whole project; bump it there on every release)
 
 **Status (stated precisely, 2026-10-02):**
@@ -33,6 +33,17 @@ for the whole project; bump it there on every release)
 | v0.15.0 — Phase 2B Client Intelligence Workspace | One "Client intelligence" section on the client page: Overview (needs-attention list, business, policies, coverage findings, documents), Business & risks, Policies, Coverage findings, Conflicts & changes, Documents; one as-of date; every value labelled verified / read by rule / not yet verified / conflicting / not found, with evidence to document and page. New read-only `GET /clients/{id}/intelligence` built only from the existing Phase 1C–1E engines (per-section status; one engine failing never hides the others). Knowledge Core fix: a later period no longer drops one side of an earlier conflict. 244/244 tests; model-off gates unchanged; Phase 1D audit 198/198; live check 43/43 (sandbox). Developer's Docker (2026-10-27): schema PASS, 244/244, live check 43/43, browser OK. **Phase 2B: COMPLETE — development gate passed; not production-ready, no RLS.** See `PHASE_2B_STATUS.md`. |
 | v0.16.0 — Phase 2C Human Review & Audit | "Review queue": conflicts, unverified facts, facts without evidence, coverage findings and failed documents, each linked to client, evidence and page; lifecycle open → assigned → in review → needs info / resolved / dismissed → reopened, enforced on the server; decisions only through the existing Knowledge Core (verify / versioned correction / reject) and Phase 1E coverage review; reasons required for corrections, rejections and dismissals; automatic reopen when evidence changes or a verified fact becomes conflicting; append-only review history; audit events for every review action (also on the existing fact and coverage endpoints). 265/265 tests; model-off gates unchanged; live check 44/44 (sandbox). Developer's Docker (2026-10-27): schema PASS, 265/265, live check 44/44, browser OK. **Phase 2C: COMPLETE — development gate passed; not production-ready, no RLS.** See `PHASE_2C_STATUS.md`. |
 | v0.17.0 — Phase 2D Renewal & Submission | Renewal comparison per client (expiring vs renewal period via the Phase 1C engine, evidence and dates, not-restated never "removed", conflicts kept); submission DRAFT built from existing values with state and evidence; explicit readiness rules with reasoned exceptions; DRAFT → NEEDS_INFORMATION → READY_FOR_REVIEW → APPROVED → EXPORTED enforced on the server; approval tied to a content fingerprint and stale on change; DOCX draft export, audited; nothing sent to insurers. 273/273 tests; model-off gates unchanged (sandbox). **Phase 2D: COMPLETE — development gate passed (Docker reported passing by the developer); not production-ready, no RLS.** See `PHASE_2D_STATUS.md`. |
+| v0.18.0 — Live deployment | Optional hosted AI: `AI_PROVIDER=openai` uses any OpenAI-compatible API (Gemini, OpenAI, Claude) for generation and embeddings, with retries on rate limits; local Ollama stays the default. Deploy files: `render.yaml` + `backend/Dockerfile.render` (backend on Render), `frontend/vercel.json` (frontend on Vercel, `/api` forwarded to Render so the sign-in cookie stays first-party), Neon Postgres, optional Chroma Cloud. Sign-in rate limit can use the real visitor address behind the proxy (`AUTH_CLIENT_IP_HEADER`); cookie SameSite configurable. Step-by-step guide: **`DEPLOY.md`**. 280/280 tests. **Demo/pilot only — synthetic data; not production-ready, no RLS.** |
+
+## Make it live (Vercel + Render + Neon + AI API)
+
+Follow **[`DEPLOY.md`](DEPLOY.md)** — every step, for anyone with access to
+this repository: Neon database → AI API key → backend on Render (Blueprint
+from `render.yaml`) → frontend on Vercel (root `frontend`,
+`VITE_API_URL=/api`) → create the first Owner → check. It also lists every
+environment variable. With a hosted AI API, document text is sent to that
+provider: **use synthetic data only** until consent and a data-processing
+agreement are in place. Local running (Ollama) is unchanged.
 
 Tenant isolation is application-level (not PostgreSQL RLS); revisit before production.
 See `Results.md` for run-by-run detail.

@@ -174,8 +174,8 @@ async def doc_intelligence_upload(
             "quality": quality,
             "fact": None,
             "extraction_error": (
-                f"Ollama is not reachable at {OLLAMA_HOST}, or "
-                f"'{llm.OLLAMA_MODEL}' is not pulled. The document is saved; "
+                f"The AI model is not available ({llm.ENDPOINT_LABEL}, "
+                f"model '{llm.OLLAMA_MODEL}'). The document is saved; "
                 "re-run extraction once it is available."
             ),
         }

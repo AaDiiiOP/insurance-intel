@@ -48,6 +48,32 @@ OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:7b")
 # embedding model is visible now rather than discovered in Phase 2.
 EMBED_MODEL = os.getenv("OLLAMA_EMBED_MODEL", "nomic-embed-text")
 
+# ---------------------------------------------------------------------------
+# v0.18.0: hosted AI API (for the live deployment, no GPU needed).
+#
+# AI_PROVIDER=ollama (default) keeps everything above: local, nothing leaves
+# the machine. AI_PROVIDER=openai uses any OpenAI-compatible HTTP API:
+#   OpenAI      AI_BASE_URL=https://api.openai.com/v1
+#   Gemini      AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+#   Claude      AI_BASE_URL=https://api.anthropic.com/v1   (chat only; set
+#               AI_EMBED_BASE_URL / AI_EMBED_API_KEY to another provider)
+# With a hosted API, document text IS sent to that provider.
+# ---------------------------------------------------------------------------
+AI_PROVIDER = os.getenv("AI_PROVIDER", "ollama").strip().lower()
+AI_BASE_URL = os.getenv("AI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+AI_API_KEY = os.getenv("AI_API_KEY", "")
+AI_EMBED_BASE_URL = os.getenv("AI_EMBED_BASE_URL", AI_BASE_URL).rstrip("/")
+AI_EMBED_API_KEY = os.getenv("AI_EMBED_API_KEY", AI_API_KEY)
+AI_TIMEOUT = float(os.getenv("AI_TIMEOUT", "300"))
+AI_MAX_RETRIES = int(os.getenv("AI_MAX_RETRIES", "6"))
+USE_API = AI_PROVIDER in ("openai", "api", "openai_compatible")
+if USE_API:
+    # The rest of the app reads OLLAMA_MODEL / EMBED_MODEL as "the model";
+    # point them at the API models so labels and records stay correct.
+    OLLAMA_MODEL = os.getenv("AI_MODEL", "gpt-4o-mini")
+    EMBED_MODEL = os.getenv("AI_EMBED_MODEL", "text-embedding-3-small")
+ENDPOINT_LABEL = f"AI API at {AI_BASE_URL}" if USE_API else f"Ollama at {OLLAMA_HOST}"
+
 # Summarising a chunk on modest hardware is slow, and there is no reliable
 # ceiling on how slow — it depends on the machine, the model, and the section
 # length. httpx.Timeout(None) disables the timeout entirely for chat calls, so
@@ -139,7 +165,9 @@ def generate(
     temperature: float | None = None,
     seed: int | None = None,
 ) -> str:
-    """Send one prompt to Ollama and return the raw text response."""
+    """Send one prompt to the model and return the raw text response."""
+    if USE_API:
+        return _api_generate(prompt, model=model, temperature=temperature)
     options = {"temperature": TEMPERATURE if temperature is None else temperature}
     if seed is not None:
         options["seed"] = seed
@@ -204,6 +232,8 @@ def embed(texts: list[str], *, model: str | None = None) -> list[list[float]]:
     """
     if not texts:
         return []
+    if USE_API:
+        return _api_embed(texts, model=model)
 
     payload = {"model": model or EMBED_MODEL, "input": texts}
 
@@ -238,14 +268,87 @@ def _pulled_models() -> list[str]:
 
 def embedding_available() -> bool:
     """Whether the embedding model specifically is pulled."""
+    if USE_API:
+        return bool(AI_EMBED_API_KEY and EMBED_MODEL)
     # Ollama reports names with a tag, e.g. "nomic-embed-text:latest".
     return any(n.split(":")[0] == EMBED_MODEL.split(":")[0] for n in _pulled_models())
 
 
 def is_available() -> bool:
     """Whether Ollama is reachable and has the configured chat model pulled."""
+    if USE_API:
+        # Configuration check only (no paid call on every page load); a wrong
+        # key shows up as a clear error on the first real request.
+        return bool(AI_API_KEY and OLLAMA_MODEL)
     names = _pulled_models()
     return any(
         n == OLLAMA_MODEL or n.split(":")[0] == OLLAMA_MODEL.split(":")[0]
         for n in names
     )
+
+
+# ---------------------------------------------------------------------------
+# OpenAI-compatible API calls (v0.18.0)
+# ---------------------------------------------------------------------------
+
+def _api_post(url: str, key: str, payload: dict) -> dict:
+    """POST with retries for rate limits (429) and temporary server errors.
+    Free tiers rate-limit hard, and one analysis makes many calls."""
+    import time
+
+    if not key:
+        raise LLMError("AI_API_KEY is not set.")
+    delay = 2.0
+    for attempt in range(AI_MAX_RETRIES + 1):
+        try:
+            r = httpx.post(url, json=payload, timeout=AI_TIMEOUT,
+                           headers={"Authorization": f"Bearer {key}", "x-api-key": key})
+        except httpx.HTTPError as exc:
+            if attempt >= AI_MAX_RETRIES:
+                raise LLMError(f"Could not reach the AI API ({url}): {exc}") from exc
+            time.sleep(delay)
+            delay = min(delay * 2, 60)
+            continue
+        if r.status_code == 429 or r.status_code >= 500:
+            if attempt >= AI_MAX_RETRIES:
+                raise LLMError(f"AI API busy or rate-limited (HTTP {r.status_code}) after "
+                               f"{AI_MAX_RETRIES} retries.")
+            wait = r.headers.get("retry-after")
+            try:
+                wait = float(wait) if wait else delay
+            except ValueError:
+                wait = delay
+            time.sleep(min(wait, 60))
+            delay = min(delay * 2, 60)
+            continue
+        if r.status_code >= 400:
+            # Never echo the key; the provider's message is enough to fix config.
+            raise LLMError(f"AI API refused the request (HTTP {r.status_code}): {r.text[:300]}")
+        return r.json()
+    raise LLMError("AI API request failed.")
+
+
+def _api_generate(prompt: str, *, model: str | None = None, temperature: float | None = None) -> str:
+    payload = {
+        "model": model or OLLAMA_MODEL,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": TEMPERATURE if temperature is None else temperature,
+    }
+    data = _api_post(f"{AI_BASE_URL}/chat/completions", AI_API_KEY, payload)
+    try:
+        return data["choices"][0]["message"]["content"] or ""
+    except (KeyError, IndexError, TypeError) as exc:
+        raise LLMError(f"Unexpected AI API response shape: {str(data)[:200]}") from exc
+
+
+def _api_embed(texts: list[str], *, model: str | None = None) -> list[list[float]]:
+    vectors: list[list[float]] = []
+    for i in range(0, len(texts), 64):            # stay under provider batch limits
+        batch = texts[i:i + 64]
+        data = _api_post(f"{AI_EMBED_BASE_URL}/embeddings", AI_EMBED_API_KEY,
+                         {"model": model or EMBED_MODEL, "input": batch})
+        rows = sorted(data.get("data") or [], key=lambda d: d.get("index", 0))
+        if len(rows) != len(batch):
+            raise LLMError(f"Expected {len(batch)} embeddings, got {len(rows)}.")
+        vectors.extend(r["embedding"] for r in rows)
+    return vectors

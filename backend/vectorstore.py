@@ -31,6 +31,13 @@ logger = logging.getLogger(__name__)
 
 CHROMA_HOST = os.getenv("CHROMA_HOST", "chromadb")
 CHROMA_PORT = int(os.getenv("CHROMA_PORT", "8000"))
+# v0.18.0: hosted Chroma (Chroma Cloud) for the live deployment. When
+# CHROMA_API_KEY is set, CloudClient is used instead of CHROMA_HOST. When
+# CHROMA_HOST is empty and no key is set, carrier matching / chat are simply
+# reported as unavailable; everything else works.
+CHROMA_API_KEY = os.getenv("CHROMA_API_KEY", "")
+CHROMA_TENANT = os.getenv("CHROMA_TENANT", "")
+CHROMA_DATABASE = os.getenv("CHROMA_DATABASE", "")
 
 # One collection for every chunk of every carrier document. Filtering by
 # carrier_id and category at query time keeps things separate; a collection
@@ -61,11 +68,17 @@ def _connect():
         return _collection
 
     try:
-        _client = chromadb.HttpClient(
-            host=CHROMA_HOST,
-            port=CHROMA_PORT,
-            settings=Settings(anonymized_telemetry=False),
-        )
+        if CHROMA_API_KEY:
+            _client = chromadb.CloudClient(api_key=CHROMA_API_KEY, tenant=CHROMA_TENANT or None,
+                                           database=CHROMA_DATABASE or None)
+        elif not CHROMA_HOST:
+            raise VectorStoreError("ChromaDB is not configured (CHROMA_HOST is empty).")
+        else:
+            _client = chromadb.HttpClient(
+                host=CHROMA_HOST,
+                port=CHROMA_PORT,
+                settings=Settings(anonymized_telemetry=False),
+            )
         # embedding_function=None because vectors are supplied explicitly —
         # Chroma must never try to embed anything itself.
         _collection = _client.get_or_create_collection(

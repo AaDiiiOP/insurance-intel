@@ -352,8 +352,8 @@ async def extract_from_document(file: UploadFile = File(...)):
         raise HTTPException(
             status_code=503,
             detail=(
-                f"Ollama is not reachable at {OLLAMA_HOST}, or "
-                f"'{llm.OLLAMA_MODEL}' is not pulled."
+                f"The AI model is not available ({llm.ENDPOINT_LABEL}, "
+                f"model '{llm.OLLAMA_MODEL}')."
             ),
         )
 
@@ -434,8 +434,8 @@ async def upload_client_document(
             "doc_type": "",
             "satisfies": False,
             "reason": (
-                f"Saved, but not assessed — Ollama is not reachable at "
-                f"{OLLAMA_HOST}. Re-upload once it is running."
+                f"Saved, but not assessed — the AI model is not available "
+                f"({llm.ENDPOINT_LABEL}). Re-upload once it is."
             ),
             "identifiers": identifiers,
             "notes": verify.cross_check(identifiers, client),

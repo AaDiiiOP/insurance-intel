@@ -59,6 +59,10 @@ def check_chroma():
     reports as broken.
     """
 
+    if not vectorstore.CHROMA_HOST and not vectorstore.CHROMA_API_KEY:
+        return {"status": "not_configured", "latency_ms": None,
+                "detail": "not configured — optional; only carrier matching and Ask chat need it"}
+
     def probe():
         if not vectorstore.is_available():
             raise RuntimeError(
@@ -87,6 +91,13 @@ def check_ollama():
     missing — "reachable" alone would be misleading when summarising would
     still fail for want of the model.
     """
+
+    if llm.USE_API:
+        # v0.18.0: hosted AI API. Configuration only — no paid call per health check.
+        if llm.is_available():
+            return {"status": "connected", "latency_ms": None,
+                    "detail": f"AI API {llm.AI_BASE_URL} · model {llm.OLLAMA_MODEL} · embeddings {llm.EMBED_MODEL}"}
+        return {"status": "error", "latency_ms": None, "detail": "AI_API_KEY or AI_MODEL is not set."}
 
     def probe():
         resp = httpx.get(f"{OLLAMA_HOST}/api/tags", timeout=5.0)

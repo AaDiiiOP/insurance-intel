@@ -1253,3 +1253,6 @@ Developer's Docker (2026-10-27): check_schema PASS; pytest 265 passed, 0 failed,
 
 ## v0.17.0 (2026-10-27) — Phase 2D Renewal & Submission
 Baseline 265/265. After: 273/273, 0 failed, 0 skipped (8 new). Dry run (model off) AUR-SYN-001–004 unchanged: 1C 28/28 + 24/24, 1D 53/53 + 24/24, 1E 36/36 + 51/51, probes 28/28. Live check 44/44 (sandbox). Frontend build OK; browser smoke test OK. Phase 1D audit and real Qwen not re-run (no engine changed). Developer's Docker check (2026-10-27): reported by the developer as all passing and as expected (schema check, pytest, live check, browser flow incl. DOCX export); the console output was not pasted, so exact Docker counts are not recorded here. **Phase 2D: COMPLETE — DEVELOPMENT GATE PASSED (2026-10-27).**
+
+## v0.18.0 (2026-12-12) — Live deployment support
+Baseline v0.17.0 (from GitHub d6abe82): 273/273. After: 280/280, 0 failed, 0 skipped (7 new: OpenAI-compatible generate / JSON / embeddings in batches, 429/5xx retries, clear errors that never show the key, Ollama stays default, proxy-aware client address only when configured, cookie default). No engine or prompt changed; model-off gates not re-run. Not yet deployed or tested against a real AI provider, Render, Vercel or Neon from the sandbox (no access) — first live run is the developer's.

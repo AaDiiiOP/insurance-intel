@@ -205,8 +205,8 @@ def run_gap_analysis(client_id: str, carrier_id: str | None = None,
         raise HTTPException(
             status_code=503,
             detail=(
-                f"Ollama is not reachable at {OLLAMA_HOST}, or "
-                f"'{llm.OLLAMA_MODEL}' is not pulled."
+                f"The AI model is not available ({llm.ENDPOINT_LABEL}, "
+                f"model '{llm.OLLAMA_MODEL}')."
             ),
         )
 

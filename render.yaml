@@ -1,0 +1,38 @@
+# Render Blueprint (v0.18.0) — the backend API. See DEPLOY.md.
+# Render reads this file when you choose New > Blueprint and pick this repo.
+# Values marked sync: false are secrets: Render asks you for them once and
+# never stores them in Git.
+services:
+  - type: web
+    name: aurevia-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile.render
+    plan: starter            # free also works, but it sleeps when idle and has little memory for OCR
+    region: singapore
+    healthCheckPath: /health
+    envVars:
+      - key: AUREVIA_ENV
+        value: production
+      - key: DATABASE_URL           # Neon connection string (postgresql://...sslmode=require)
+        sync: false
+      - key: CORS_ORIGINS           # your Vercel address, e.g. https://aurevia.vercel.app
+        sync: false
+      - key: AUTH_COOKIE_SECURE
+        value: "true"
+      - key: AUTH_COOKIE_SAMESITE
+        value: lax
+      - key: AUTH_CLIENT_IP_HEADER  # real visitor address behind Vercel + Render
+        value: x-forwarded-for
+      - key: AI_PROVIDER
+        value: openai               # = any OpenAI-compatible API (OpenAI, Gemini, Claude)
+      - key: AI_BASE_URL            # e.g. https://generativelanguage.googleapis.com/v1beta/openai
+        sync: false
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_MODEL               # e.g. gemini-2.5-flash or gpt-4o-mini
+        sync: false
+      - key: AI_EMBED_MODEL         # e.g. text-embedding-004 or text-embedding-3-small
+        sync: false
+      - key: CHROMA_HOST            # leave empty unless you use Chroma (see DEPLOY.md)
+        value: ""

@@ -308,8 +308,8 @@ def create_summary(carrier_id: str, x_organization_id: str | None = Header(None)
         raise HTTPException(
             status_code=503,
             detail=(
-                f"Ollama is not reachable at {OLLAMA_HOST}, or '{llm.OLLAMA_MODEL}' "
-                "is not pulled. Ollama runs on the host, not in Docker."
+                f"The AI model is not available ({llm.ENDPOINT_LABEL}, model '{llm.OLLAMA_MODEL}'). "
+                "Check the AI settings (local: Ollama running with the model pulled; live: AI_API_KEY)."
             ),
         )
 
