@@ -8,7 +8,7 @@ services:
     runtime: docker
     rootDir: backend
     dockerfilePath: ./Dockerfile.render
-    plan: starter            # free also works, but it sleeps when idle and has little memory for OCR
+    plan: free            # free also works, but it sleeps when idle and has little memory for OCR
     region: singapore
     healthCheckPath: /health
     envVars:
