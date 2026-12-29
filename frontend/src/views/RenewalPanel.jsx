@@ -55,7 +55,7 @@ export default function RenewalPanel({ me, clientId }) {
           ))}
           {ren.business_changes && (
             <div className="kx-meta" style={{ marginTop: 8 }}>
-              Business changes {ren.business_changes.from || ''} → {ren.business_changes.to || ''}: {JSON.stringify(ren.business_changes.summary || {})} ·{' '}
+              Business changes {ren.business_changes.from || ''} → {ren.business_changes.to || ''}: {Object.entries(ren.business_changes.summary || {}).map(([k, n]) => `${n} ${k.replace(/_/g, ' ')}`).join(', ') || 'none'} ·{' '}
               {(ren.business_changes.not_reobserved || []).length} not re-observed — {ren.business_changes.not_reobserved_note}
             </div>
           )}

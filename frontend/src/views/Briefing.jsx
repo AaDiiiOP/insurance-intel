@@ -8,6 +8,7 @@ import {
   getSummary,
   getSummaryProgress,
 } from '../api'
+import { askConfirm } from '../ui/Dialog'
 
 const CATEGORY_LABELS = {
   fire: 'Fire',
@@ -45,7 +46,7 @@ function Progress({ progress }) {
         <div className="progress-fill" style={{ width: `${pct}%` }} />
       </div>
       <p className="progress-note">
-        Each section is read separately by the local model, then combined into one
+        Each section is read separately by the AI model, then combined into one
         briefing. On a first run this can take several minutes — leave the page open.
       </p>
     </div>
@@ -129,7 +130,7 @@ export default function Briefing({ carrierId, onBack, onDeleted }) {
   }
 
   async function handleDelete() {
-    if (!window.confirm('Delete this carrier and everything read from it?')) return
+    if (!(await askConfirm({ title: 'Delete this carrier?', body: 'Its documents and everything read from them are deleted too. This cannot be undone.', action: 'Delete carrier' }))) return
     try {
       await deleteCarrier(carrierId)
       onDeleted?.()
@@ -268,9 +269,8 @@ export default function Briefing({ carrierId, onBack, onDeleted }) {
 
       {!summary && !running && carrier?.can_summarise && (
         <div className="setup-note">
-          The briefing needs Ollama running on your host machine with{' '}
-          <code>qwen2.5:7b</code> pulled. If the sidebar light is amber, check
-          Settings first.
+          The briefing needs the AI model to be connected. If the light in the
+          sidebar is amber, check Settings first.
         </div>
       )}
 
@@ -365,7 +365,7 @@ export default function Briefing({ carrierId, onBack, onDeleted }) {
                 <div className="plan" key={`${plan.name}-${i}`}>
                   <div className="plan-head">
                     <span className="plan-name">{plan.name}</span>
-                    <span className="pill gold">
+                    <span className="pill">
                       {CATEGORY_LABELS[plan.category] || plan.category}
                     </span>
                   </div>

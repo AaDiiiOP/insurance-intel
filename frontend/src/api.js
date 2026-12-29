@@ -448,6 +448,11 @@ export async function downloadDraft(draftId) {
 
 // ---- Phase 5: the feedback loop -------------------------------------------
 
+/** Home screen numbers: review backlog per day, open items by kind and by client (read-only). */
+export function getReviewSummary(days = 14) {
+  return request(`/review-summary?days=${days}&tz_offset=${-new Date().getTimezoneOffset()}`)
+}
+
 export function getInsights() {
   return request('/insights')
 }

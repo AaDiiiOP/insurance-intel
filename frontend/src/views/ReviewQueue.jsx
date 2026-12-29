@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { getReviewItem, getReviewQueue, reviewAction } from '../api'
+import { reducedMotion } from '../ui/motion'
 import { EvidenceRow } from './KnowledgeExplorer'
 
 /**
@@ -28,7 +29,7 @@ const DECISION_LABEL = {
 }
 
 function Pill({ state }) {
-  return <span className={`pill ${STATE_CLASS[state] || ''}`}>{state.replace('_', ' ').toLowerCase()}</span>
+  return <span className={`pill ${STATE_CLASS[state] || ''}`}>{state.replace(/_/g, ' ').toLowerCase()}</span>
 }
 
 function Subject({ d, onError, choice, setChoice }) {
@@ -202,13 +203,30 @@ function Detail({ itemId, me, onChanged, onOpenClient }) {
   )
 }
 
-export default function ReviewQueue({ me, onOpenClient }) {
-  const [filters, setFilters] = useState({ state: 'open', kind: '', assigned: '' })
+const OPEN = ['OPEN', 'ASSIGNED', 'IN_REVIEW', 'NEEDS_INFO', 'REOPENED']
+/** Open items of one kind ('' = all), from the counts the queue already returns. */
+function openCount(counts, kind) {
+  if (!counts) return null
+  const kinds = kind ? [counts[kind] || {}] : Object.values(counts)
+  return kinds.reduce((sum, by) => sum + OPEN.reduce((s, st) => s + (by[st] || 0), 0), 0)
+}
+
+export default function ReviewQueue({ me, onOpenClient, onChanged, initialKind, initialItem }) {
+  const [filters, setFilters] = useState({ state: 'open', kind: KIND_LABEL[initialKind] ? initialKind : '', assigned: '' })
   const [page, setPage] = useState(1)
   const [data, setData] = useState(null)
   const [err, setErr] = useState(null)
-  const [openId, setOpenId] = useState(null)
+  const [openId, setOpenId] = useState(initialItem || null)
   const [tick, setTick] = useState(0)
+  const paneRef = useRef(null)
+
+  // On a narrow screen the details sit below the list, so bring them into view.
+  const loaded = !!data
+  useEffect(() => {
+    if (openId && loaded && window.innerWidth <= 900) {
+      paneRef.current?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' })
+    }
+  }, [openId, loaded])
 
   useEffect(() => {
     let live = true
@@ -230,6 +248,17 @@ export default function ReviewQueue({ me, onOpenClient }) {
           <p className="subtitle">Conflicts, unverified facts, missing evidence, coverage findings and failed documents — each decided by a person, with history.</p>
         </div>
       </header>
+      <div className="chip-row rq-kinds" role="group" aria-label="Show one kind">
+        {[['', 'All kinds'], ...Object.entries(KIND_LABEL)].map(([k, label]) => {
+          const n = openCount(data?.counts, k)
+          return (
+            <button key={k} className={`chip ${filters.kind === k ? 'is-on' : ''}`} aria-pressed={filters.kind === k}
+              onClick={() => { setPage(1); setFilters({ ...filters, kind: k }) }}>
+              {label}{n != null && <b>{n}</b>}
+            </button>
+          )
+        })}
+      </div>
       <div className="rq-filters">
         <label>Status <select value={filters.state} onChange={set('state')}>
           <option value="open">Open</option><option value="closed">Closed</option><option value="">All</option>
@@ -268,8 +297,8 @@ export default function ReviewQueue({ me, onOpenClient }) {
               </div>
             )}
           </div>
-          <div className="rq-pane">
-            {openId ? <Detail itemId={openId} me={me} onChanged={() => setTick((t) => t + 1)} onOpenClient={onOpenClient} />
+          <div className="rq-pane" ref={paneRef}>
+            {openId ? <Detail itemId={openId} me={me} onChanged={() => { setTick((t) => t + 1); onChanged?.() }} onOpenClient={onOpenClient} />
               : <div className="ci-card"><span className="kx-meta">Select an item to see its evidence, history and the actions open to you.</span></div>}
           </div>
         </div>

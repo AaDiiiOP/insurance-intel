@@ -82,7 +82,7 @@ export default function Carriers({ refreshKey, onAddCarrier, onOpen }) {
               </div>
               <div className="card-meta" style={{ marginTop: 10 }}>
                 {carrier.has_summary ? (
-                  <span className="pill gold">Briefed</span>
+                  <span className="pill ok">Briefed</span>
                 ) : (
                   <span className="pill">Not briefed</span>
                 )}

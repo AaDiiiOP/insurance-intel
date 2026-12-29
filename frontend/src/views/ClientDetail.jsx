@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { askConfirm, askText } from '../ui/Dialog'
+import { reducedMotion } from '../ui/motion'
 import ClientIntelligence from './ClientIntelligence'
 import ClientWorkspacePanel from './ClientWorkspacePanel'
 
@@ -73,6 +75,31 @@ function sourceLine(source) {
   if (source.section_title) parts.push(source.section_title)
   if (source.page_start) parts.push(`p.${source.page_start}`)
   return parts.filter(Boolean).join(' · ')
+}
+
+/** A row of links to the parts of this long page that exist right now. */
+function PageJump({ watch }) {
+  const ref = useRef(null)
+  const [items, setItems] = useState([])
+  useEffect(() => {
+    const read = () => setItems((old) => {
+      const next = [...(ref.current?.parentElement.querySelectorAll(':scope > .section > .section-head h2') || [])].map((h) => h.textContent)
+      return next.join() === old.join() ? old : next
+    })
+    read()
+    const seen = new MutationObserver(read)
+    seen.observe(ref.current.parentElement, { childList: true, subtree: true })
+    return () => seen.disconnect()
+  }, [watch])
+  function jump(i) {
+    const h = ref.current.parentElement.querySelectorAll(':scope > .section > .section-head h2')[i]
+    h?.closest('.section').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' })
+  }
+  return (
+    <nav className="jump" aria-label="On this page" ref={ref}>
+      {items.length > 1 && items.map((t, i) => <button key={t} onClick={() => jump(i)}>{t}</button>)}
+    </nav>
+  )
 }
 
 export default function ClientDetail({ me, clientId, initialTab, onBack, onDeleted }) {
@@ -307,7 +334,7 @@ export default function ClientDetail({ me, clientId, initialTab, onBack, onDelet
   }
 
   async function handleRevoke(draftId) {
-    const reason = window.prompt('Why is this sign-off being withdrawn?')
+    const reason = await askText({ title: 'Withdraw this sign-off?', label: 'Why is it being withdrawn?', action: 'Withdraw sign-off' })
     if (reason === null) return
     setError(null)
     try {
@@ -334,7 +361,7 @@ export default function ClientDetail({ me, clientId, initialTab, onBack, onDelet
   }
 
   async function removeDraft(draftId) {
-    if (!window.confirm('Delete this draft?')) return
+    if (!(await askConfirm({ title: 'Delete this draft?', body: 'This cannot be undone.', action: 'Delete draft' }))) return
     try {
       await deleteDraft(draftId)
       setDrafts((current) => current.filter((d) => d.draft_id !== draftId))
@@ -366,7 +393,7 @@ export default function ClientDetail({ me, clientId, initialTab, onBack, onDelet
   }
 
   async function handleDelete() {
-    if (!window.confirm('Delete this client and their match history?')) return
+    if (!(await askConfirm({ title: 'Delete this client?', body: 'Their match history is deleted too. This cannot be undone. To hide a client and keep the record, archive it from the Clients page.', action: 'Delete client' }))) return
     try {
       await deleteClient(clientId)
       onDeleted?.()
@@ -421,6 +448,8 @@ export default function ClientDetail({ me, clientId, initialTab, onBack, onDelet
         </div>
       </header>
 
+      <PageJump watch={clientId} />
+
       <ClientIntelligence me={me} clientId={clientId} refreshKey={intelKey} initialTab={initialTab} />
 
       <ClientWorkspacePanel me={me} clientId={clientId} onChanged={() => setIntelKey((k) => k + 1)} />
@@ -457,70 +486,85 @@ export default function ClientDetail({ me, clientId, initialTab, onBack, onDelet
         </div>
       )}
 
-      <div className="actions">
-        <span className="hint">
-          {match
-            ? `Last matched ${new Date(match.created_at).toLocaleString()} · ${
-                match.stats?.extracts_retrieved ?? 0
-              } extracts from ${match.stats?.carriers_seen ?? 0} carrier(s)`
-            : 'Searches every briefed carrier and ranks what fits.'}
-        </span>
-        <button className="btn-ghost" onClick={toggleProfile}>
-          {showProfile ? 'Hide' : 'What the AI sees'}
-        </button>
-        <button className="btn-danger" onClick={handleDelete} disabled={running}>
-          Delete
-        </button>
-        {carriers.length > 0 && (
-          <select
-            className="gap-carrier-picker"
-            value={gapCarrier}
-            onChange={(e) => setGapCarrier(e.target.value)}
-            title="Which carrier's requirements to check against"
-          >
-            <option value="">carriers from the match</option>
-            {carriers.map((c) => (
-              <option key={c.carrier_id} value={c.carrier_id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        )}
-        <button
-          className="btn-ghost"
-          onClick={handleGaps}
-          disabled={checkingGaps || running}
-        >
-          {checkingGaps ? 'Checking…' : gaps ? 'Re-check paperwork' : 'Check paperwork'}
-        </button>
-        {draftKinds.length > 0 && (
-          <select
-            className="gap-carrier-picker"
-            value={draftKind}
-            onChange={(e) => setDraftKind(e.target.value)}
-            title="What to write"
-          >
-            {draftKinds.map((k) => (
-              <option key={k.id} value={k.id}>
-                {k.label}
-              </option>
-            ))}
-          </select>
-        )}
-        <button
-          className="btn-ghost"
-          onClick={handleDraft}
-          disabled={drafting || running}
-        >
-          {drafting
-            ? 'Working…'
-            : draftKind === 'form'
-              ? 'Upload form to fill'
-              : 'Draft'}
-        </button>
-        <button className="btn-primary" onClick={handleMatch} disabled={running}>
-          {running ? 'Matching…' : match ? 'Re-run match' : 'Find cover'}
-        </button>
+      <div className="section">
+        <div className="section-head">
+          <h2>Work on this client</h2>
+        </div>
+        <div className="work-grid">
+          <div className="work">
+            <h3>Find cover</h3>
+            <p>
+              {match
+                ? `Last matched ${new Date(match.created_at).toLocaleString()} · ${
+                    match.stats?.extracts_retrieved ?? 0
+                  } extracts from ${match.stats?.carriers_seen ?? 0} carrier(s)`
+                : 'Searches every briefed carrier and ranks what fits.'}
+            </p>
+            <button className="btn-primary" onClick={handleMatch} disabled={running}>
+              {running ? 'Matching…' : match ? 'Re-run match' : 'Find cover'}
+            </button>
+          </div>
+
+          <div className="work">
+            <h3>Check paperwork</h3>
+            <p>Lists what a carrier asks for that this client has not sent yet.</p>
+            {carriers.length > 0 && (
+              <label>
+                Against
+                <select
+                  className="gap-carrier-picker"
+                  value={gapCarrier}
+                  onChange={(e) => setGapCarrier(e.target.value)}
+                  title="Which carrier's requirements to check against"
+                >
+                  <option value="">carriers from the match</option>
+                  {carriers.map((c) => (
+                    <option key={c.carrier_id} value={c.carrier_id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <button className="btn-ghost" onClick={handleGaps} disabled={checkingGaps || running}>
+              {checkingGaps ? 'Checking…' : gaps ? 'Re-check paperwork' : 'Check paperwork'}
+            </button>
+          </div>
+
+          <div className="work">
+            <h3>Write a draft</h3>
+            <p>Uses the carrier chosen under Check paperwork. You read and sign off every draft.</p>
+            {draftKinds.length > 0 && (
+              <label>
+                What to write
+                <select
+                  className="gap-carrier-picker"
+                  value={draftKind}
+                  onChange={(e) => setDraftKind(e.target.value)}
+                  title="What to write"
+                >
+                  {draftKinds.map((k) => (
+                    <option key={k.id} value={k.id}>
+                      {k.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <button className="btn-ghost" onClick={handleDraft} disabled={drafting || running}>
+              {drafting ? 'Working…' : draftKind === 'form' ? 'Upload form to fill' : 'Draft'}
+            </button>
+          </div>
+        </div>
+        <div className="actions">
+          <button className="btn-ghost" onClick={toggleProfile}>
+            {showProfile ? 'Hide what the AI sees' : 'What the AI sees'}
+          </button>
+          <span className="hint" />
+          <button className="btn-danger" onClick={handleDelete} disabled={running}>
+            Delete client
+          </button>
+        </div>
       </div>
 
       {showProfile && profile && (
@@ -549,8 +593,8 @@ export default function ClientDetail({ me, clientId, initialTab, onBack, onDelet
             <div className="progress-fill is-indeterminate" />
           </div>
           <p className="progress-note">
-            Several searches run first, then one model call weighs them. On a
-            local model this takes a minute or two.
+            Several searches run first, then one model call weighs them.
+            This can take a minute or two.
           </p>
         </div>
       )}

@@ -351,7 +351,7 @@ export default function DocIntelligence() {
     <>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Vertical slice</p>
+          <p className="eyebrow">AI tools</p>
           <h1>Document Intelligence</h1>
           <p className="subtitle">
             Group a few documents into one submission — a policy and its own
@@ -359,8 +359,7 @@ export default function DocIntelligence() {
             extracted and checked against the others. If two disagree, both
             are flagged rather than one silently winning. Upload with no
             submission selected to score a single document on its own.
-            Everything stays local — OCR runs with Tesseract, extraction
-            with the same local model as the rest of the tool.
+            Scanned pages are read with OCR first, then by the AI model.
           </p>
         </div>
       </header>
@@ -396,7 +395,7 @@ export default function DocIntelligence() {
         <div className="actions" style={{ marginTop: 0 }}>
           <input
             className="approve-note"
-            style={{ maxWidth: 260 }}
+            style={{ maxWidth: 380 }}
             placeholder="New submission name — e.g. a company name"
             value={newLabel}
             onChange={(e) => setNewLabel(e.target.value)}
@@ -422,6 +421,11 @@ export default function DocIntelligence() {
         type="button"
         className={`dropzone ${uploading ? 'is-over' : ''}`}
         onClick={() => fileRef.current?.click()}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault()
+          if (!uploading) handleUpload(e.dataTransfer.files?.[0])
+        }}
         disabled={uploading}
         style={{ marginTop: 18 }}
       >
@@ -478,10 +482,8 @@ export default function DocIntelligence() {
       )}
 
       <div className="setup-note">
-        This is a vertical slice, not the finished extraction system — it
-        proves one path end to end (evidence, typed confidence,
-        cross-document comparison, review, audit) on one fact type before
-        the same shapes are used for anything else.
+        This page checks one kind of fact, the coverage limit. For everything
+        else in a policy, run the analysis in Knowledge Core or on the client’s page.
       </div>
     </>
   )

@@ -51,6 +51,12 @@ def review_queue(kind: str | None = None, state: str | None = None, assigned: st
     return _run(go)
 
 
+@router.get("/review-summary")
+def review_summary(days: int = 14, tz_offset: int = 0):
+    """Numbers for the Home screen (read-only)."""
+    return _run(rw.summary, days=min(max(2, days), 90), tz_offset=min(max(-840, tz_offset), 840))
+
+
 @router.get("/review-items/{item_id}")
 def review_item(item_id: str):
     item_id = _validate_uuid(item_id, "review item id")

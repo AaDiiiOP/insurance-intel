@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import Icon from '../ui/Icon'
 import { acceptInvitation, completePasswordReset, login } from '../api'
 
 /**
@@ -49,6 +50,14 @@ export default function Login({ onSignedIn }) {
 
   return (
     <div className="login-wrap">
+      <div className="login-story" aria-hidden="true">
+        <h2>Read the wordings. Match the risk. Draft the paperwork.</h2>
+        <ul>
+          <li><Icon name="doc" />Every value keeps its page and document</li>
+          <li><Icon name="queue" />When documents disagree, a person decides</li>
+          <li><Icon name="team" />Nothing is sent to an insurer on its own</li>
+        </ul>
+      </div>
       <form className="login-card" onSubmit={submit}>
         <h1 className="wordmark">
           Aurevia<span> BrokerOS</span>

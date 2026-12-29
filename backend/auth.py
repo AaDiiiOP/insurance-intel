@@ -135,6 +135,7 @@ ROUTE_PERMISSIONS = {
     ("GET", "/clients/{client_id}/documents/{document_id}/download"): "evidence.view",
     ("GET", "/clients/{client_id}/intelligence"): "view",
     ("GET", "/review-queue"): "view",
+    ("GET", "/review-summary"): "view",
     ("GET", "/clients/{client_id}/renewal"): "view",
     ("GET", "/clients/{client_id}/submission-packages"): "view",
     ("POST", "/clients/{client_id}/submission-packages"): "drafts.create",

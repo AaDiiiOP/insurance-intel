@@ -46,6 +46,9 @@ function Row({ label, children }) {
   )
 }
 
+/** PARTIALLY_MAPPED -> partially mapped (the server's codes, in plain words). */
+const plain = (code) => String(code).replace(/_/g, ' ').toLowerCase()
+
 export default function CoveragePanel({ businessId, asOf, canReview = true }) {
   const [a, setA] = useState(null)
   const [err, setErr] = useState(null)
@@ -114,11 +117,11 @@ export default function CoveragePanel({ businessId, asOf, canReview = true }) {
         {m.mappings.length === 0 && <span className="kx-meta">Nothing documented to map on this date.</span>}
         {m.mappings.map((r) => (
           <div key={r.mapping_id} className="kx-cov">
-            <span className={`pill ${STATUS_CLASS[r.status] || ''}`}>{r.status}</span>{' '}
+            <span className={`pill ${STATUS_CLASS[r.status] || ''}`}>{plain(r.status)}</span>{' '}
             <b>{r.unit.name}</b>
             {r.unit.amount != null && <span className="kx-meta"> ({r.unit.amount.toLocaleString('en-US')})</span>} →{' '}
             {r.coverage ? `${r.coverage.name} (${r.policy.policy_number || r.policy.name})` : 'no coverage identified'}
-            {r.mapping_type && <span className="kx-meta"> · {r.mapping_type}</span>}
+            {r.mapping_type && <span className="kx-meta"> · {plain(r.mapping_type)}</span>}
             <div className="kx-meta">{r.limit_comparison ? r.limit_comparison.statement : r.rationale}</div>
             <Ev items={r.evidence} />
           </div>
@@ -178,12 +181,12 @@ export default function CoveragePanel({ businessId, asOf, canReview = true }) {
               {list.map((f) => (
                 <div key={f.finding_id} className="kx-cov">
                   <span className={`pill ${f.review_status === 'OPEN' ? 'gold' : f.review_status === 'REJECTED' ? '' : 'ok'}`}>
-                    {f.review_status}
+                    {plain(f.review_status)}
                   </span>{' '}
-                  <span className="kx-meta">{f.type}</span> {f.statement}
+                  <span className="kx-meta">{plain(f.type)}:</span> {f.statement}
                   {f.review && (
                     <div className="kx-meta">
-                      {f.review.decision} by {f.review.reviewer} at {f.review.at}
+                      {plain(f.review.decision)} by {f.review.reviewer} on {new Date(f.review.at).toLocaleString()}
                     </div>
                   )}
                   {f.review_stale && <div className="kx-meta">An earlier review applied to different evidence.</div>}

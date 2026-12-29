@@ -290,8 +290,8 @@ export default function Upload({ onUploaded, onOpen }) {
       )}
 
       <div className="setup-note">
-        Phase 1 reads carrier paperwork only. Client details belong to Phase 2 and
-        will be handled separately, so nothing personal should be uploaded here.
+        Carrier paperwork only. A client’s own documents belong on that
+        client’s page, so nothing personal should be uploaded here.
       </div>
     </>
   )

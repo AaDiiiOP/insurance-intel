@@ -228,7 +228,7 @@ export default function Knowledge() {
     <>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Knowledge Core — vertical slice</p>
+          <p className="eyebrow">Knowledge Core</p>
           <h1>Property Policy Intelligence</h1>
           <p className="subtitle">
             Pick a submission (a policy, its coverage schedule, an
@@ -349,11 +349,8 @@ export default function Knowledge() {
       <KnowledgeExplorer initialEntityId={result?.business?.entity_id} />
 
       <div className="setup-note">
-        This is a vertical slice on top of the Knowledge Core, not the
-        finished reasoning layer — it proves entities, facts, evidence,
-        relationships, and cross-document reconciliation hold up end to end
-        for one concrete shape (Business → Property + Policy) before more
-        fact types or relationships are added.
+        This analysis covers a business, its property and its policy. Other kinds
+        of cover are not read yet.
       </div>
     </>
   )

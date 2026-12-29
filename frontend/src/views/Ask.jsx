@@ -62,7 +62,7 @@ export default function Ask() {
     <>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Ask</p>
+          <p className="eyebrow">AI tools</p>
           <h1>Ask the library</h1>
           <p className="subtitle">
             Questions answered only from the carrier documents you have

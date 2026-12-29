@@ -29,6 +29,7 @@ export default function Team({ me }) {
   const [email, setEmail] = useState('')
   const [role, setRole] = useState('BROKER')
   const [oneTime, setOneTime] = useState(null)
+  const [copied, setCopied] = useState(false)
   const [error, setError] = useState(null)
   const [pw, setPw] = useState({ current: '', next: '' })
   const [pwNote, setPwNote] = useState(null)
@@ -46,6 +47,7 @@ export default function Team({ me }) {
 
   async function run(fn) {
     setError(null)
+    setCopied(false)
     try {
       await fn()
       load()
@@ -57,15 +59,20 @@ export default function Team({ me }) {
   return (
     <div>
       <header className="page-head">
+        <div>
         <p className="eyebrow">{me.organization.name}</p>
         <h1>Team &amp; security</h1>
         <p className="subtitle">Signed in as {me.user.display_name} ({me.user.email}) · role {me.role}</p>
+        </div>
       </header>
       {error && <div className="banner bad">{error}</div>}
       {oneTime && (
         <div className="banner ok">
           <b>{oneTime.label}</b> — shown once, give it to the person directly:{' '}
-          <code style={{ wordBreak: 'break-all' }}>{oneTime.token}</code>
+          <code style={{ wordBreak: 'break-all' }}>{oneTime.token}</code>{' '}
+          <button className="btn-ghost kx-small" onClick={() => navigator.clipboard?.writeText(oneTime.token).then(() => setCopied(true)).catch(() => {})}>
+            {copied ? 'Copied' : 'Copy code'}
+          </button>
           <div className="kx-meta">Expires {oneTime.expires_at}. It works once.</div>
           <button className="btn-ghost kx-small" onClick={() => setOneTime(null)}>Done</button>
         </div>
@@ -74,7 +81,7 @@ export default function Team({ me }) {
       {can('users.manage') && (
         <div className="section">
           <div className="section-head"><h2>Members</h2></div>
-          <table className="team-table">
+          <div className="table-scroll"><table className="team-table">
             <thead><tr><th>Name</th><th>E-mail</th><th>Role</th><th>Status</th><th /></tr></thead>
             <tbody>
               {members.map((m) => (
@@ -101,7 +108,7 @@ export default function Team({ me }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
 
           <h3 style={{ marginTop: 16 }}>Invite someone</h3>
           <div className="actions" style={{ marginTop: 6 }}>
@@ -133,9 +140,9 @@ export default function Team({ me }) {
       <div className="section">
         <div className="section-head"><h2>Your password</h2></div>
         <div className="actions" style={{ marginTop: 0 }}>
-          <input type="password" className="approve-note" style={{ maxWidth: 220 }} placeholder="Current password"
+          <input type="password" className="approve-note" style={{ maxWidth: 290 }} placeholder="Current password"
             value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
-          <input type="password" className="approve-note" style={{ maxWidth: 220 }} placeholder="New password (10+ characters)"
+          <input type="password" className="approve-note" style={{ maxWidth: 290 }} placeholder="New password (10+ characters)"
             value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
           <button className="btn-ghost" onClick={() => run(async () => {
             await changePassword(pw.current, pw.next)

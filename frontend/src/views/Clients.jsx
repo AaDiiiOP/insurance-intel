@@ -55,7 +55,7 @@ function formatDate(iso) {
   }
 }
 
-export default function Clients({ me, refreshKey, onOpen, onCreated }) {
+export default function Clients({ me, refreshKey, onOpen, onCreated, startAdding: adding, onAdd, onCancelAdd }) {
   const canEdit = me?.permissions?.includes('clients.edit')
   const [clients, setClients] = useState(null)
   const [query, setQuery] = useState('')
@@ -66,7 +66,6 @@ export default function Clients({ me, refreshKey, onOpen, onCreated }) {
   const [reload, setReload] = useState(0)
   const PAGE_SIZE = 24
   const [error, setError] = useState(null)
-  const [adding, setAdding] = useState(false)
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState(EMPTY)
   const [categories, setCategories] = useState([])
@@ -122,10 +121,10 @@ export default function Clients({ me, refreshKey, onOpen, onCreated }) {
     setForm(EMPTY)
     setCategories([])
     setNotes('')
-    setAdding(false)
     setError(null)
     setPrefilled(new Set())
     setReadSummary(null)
+    onCancelAdd?.()
   }
 
   async function readDocument(file) {
@@ -187,7 +186,6 @@ export default function Clients({ me, refreshKey, onOpen, onCreated }) {
         // Fields filled from a document and not retyped: stored as unconfirmed.
         extracted_fields: [...prefilled],
       })
-      reset()
       onCreated?.()
       onOpen?.(created.client_id)
     } catch (e) {
@@ -360,7 +358,6 @@ export default function Clients({ me, refreshKey, onOpen, onCreated }) {
     <>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Clients</p>
           <h1>Clients</h1>
           <p className="subtitle">
             Businesses you are placing cover for. Open one to match it against
@@ -368,8 +365,8 @@ export default function Clients({ me, refreshKey, onOpen, onCreated }) {
           </p>
         </div>
         {canEdit && (
-          <button className="btn-primary" onClick={() => setAdding(true)}>
-            + New client
+          <button className="btn-primary" onClick={() => onAdd()}>
+            New client
           </button>
         )}
       </header>
@@ -399,7 +396,7 @@ export default function Clients({ me, refreshKey, onOpen, onCreated }) {
         <div className="empty">
           <p>{query || status !== 'active' || mine ? 'No clients match these filters.' : 'No clients yet.'}</p>
           {canEdit && !query && status === 'active' && !mine && (
-            <button className="btn-primary" onClick={() => setAdding(true)}>
+            <button className="btn-primary" onClick={() => onAdd()}>
               Add the first one
             </button>
           )}
@@ -428,7 +425,7 @@ export default function Clients({ me, refreshKey, onOpen, onCreated }) {
                   </span>
                 ))}
                 {client.last_matched_at ? (
-                  <span className="pill gold">
+                  <span className="pill ok">
                     Matched {formatDate(client.last_matched_at)}
                   </span>
                 ) : (

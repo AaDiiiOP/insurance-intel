@@ -6,13 +6,14 @@ const LABELS = {
   api: 'Backend API',
   postgres: 'Postgres',
   chromadb: 'ChromaDB',
-  ollama: 'Ollama (local model)',
+  ollama: 'AI model',
 }
 
 const NOTES = {
-  chromadb: 'Not used until Phase 2 — running now so it is ready.',
-  ollama: 'Runs on your host machine, not in Docker.',
+  chromadb: 'Search index for carrier matching and Ask. Optional.',
+  ollama: 'Reads documents and writes briefings and drafts.',
 }
+const OPTIONAL = (s) => s.status === 'not_configured'
 
 export default function Health() {
   const [health, setHealth] = useState(null)
@@ -55,6 +56,11 @@ export default function Health() {
     }
   }
 
+  const services = Object.values(health?.services || {})
+  const down = services.some((s) => s.status !== 'connected' && !OPTIONAL(s))
+  // The hosted AI option needs no local install, so the setup note would mislead there.
+  const localModel = health && !/^AI[ _]/.test(health.services.ollama?.detail || '')
+
   return (
     <>
       <header className="page-head">
@@ -74,16 +80,16 @@ export default function Health() {
 
       {health && (
         <div
-          className={`banner ${health.status === 'ok' ? 'good' : 'bad'}`}
+          className={`banner ${down ? 'bad' : 'good'}`}
         >
-          {health.status === 'ok'
-            ? 'Everything is running.'
-            : 'Something is down — see the detail below.'}
+          {down
+            ? 'Something is down — see the detail below.'
+            : health.status === 'ok' ? 'Everything is running.' : 'Everything that is set up is running.'}
         </div>
       )}
 
       {health && (
-        <table className="health-table">
+        <div className="table-scroll"><table className="health-table">
           <thead>
             <tr>
               <th>Service</th>
@@ -106,10 +112,10 @@ export default function Health() {
                 <td>
                   <span
                     className={`pill ${
-                      service.status === 'connected' ? 'ok' : 'bad'
+                      service.status === 'connected' ? 'ok' : OPTIONAL(service) ? '' : 'bad'
                     }`}
                   >
-                    {service.status}
+                    {service.status.replace(/_/g, ' ')}
                   </span>
                 </td>
                 <td className="health-detail">{service.detail}</td>
@@ -119,7 +125,7 @@ export default function Health() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
 
       <div className="actions">
@@ -152,13 +158,13 @@ export default function Health() {
         </div>
       )}
 
-      <div className="setup-note">
+      {localModel && <div className="setup-note">
         Ollama cannot run inside Docker here — it needs direct access to your
         GPU. Install it on your machine, then run{' '}
         <code>ollama pull qwen2.5:7b</code> and{' '}
         <code>ollama pull nomic-embed-text</code> once. Everything else starts
         with <code>docker-compose up --build</code>.
-      </div>
+      </div>}
     </>
   )
 }

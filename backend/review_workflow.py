@@ -402,6 +402,50 @@ def list_queue(conn, ctx, *, kind=None, state=None, assigned=None, client_id=Non
             "page_size": page_size, "counts": counts, "note": ENGINE_NOTE}
 
 
+def summary(conn, ctx, *, days: int = 14, tz_offset: int = 0) -> dict:
+    """v0.19.0 — read-only numbers for the Home screen. Changes nothing and
+    does not refresh the queue. Everything is counted from review_items and the
+    append-only review_events of this organization:
+      raised   items that existed by the end of that day
+      settled  of those, items whose latest event by then was RESOLVED / DISMISSED
+    tz_offset is the viewer's minutes ahead of UTC, so a day means their day."""
+    org, closed, tz = ctx.organization_id, list(CLOSED_STATES), f"{tz_offset} minutes"
+    with conn.cursor() as cur:
+        cur.execute(
+            """WITH today AS (SELECT ((now() AT TIME ZONE 'UTC') + %(tz)s::interval)::date AS d),
+                    span AS (SELECT (today.d - g) AS day,
+                                    ((today.d - g + 1)::timestamp - %(tz)s::interval) AT TIME ZONE 'UTC' AS ends
+                             FROM today, generate_series(0, %(n)s - 1) g)
+               SELECT span.day, count(i.id) AS raised,
+                      count(i.id) FILTER (WHERE last.to_state = ANY(%(closed)s)) AS settled
+               FROM span
+               LEFT JOIN review_items i ON i.organization_id = %(org)s AND i.created_at < span.ends
+               LEFT JOIN LATERAL (SELECT e.to_state FROM review_events e
+                                  WHERE e.item_id = i.id AND e.at < span.ends
+                                  ORDER BY e.id DESC LIMIT 1) last ON true
+               GROUP BY span.day ORDER BY span.day""",
+            {"tz": tz, "n": days, "closed": closed, "org": org})
+        series = [{"date": r["day"].isoformat(), "raised": r["raised"], "settled": r["settled"]}
+                  for r in cur.fetchall()]
+        cur.execute("""SELECT kind, count(*) AS n FROM review_items
+                       WHERE organization_id = %s AND state = ANY(%s) GROUP BY kind""", (org, list(OPEN_STATES)))
+        open_by_kind = {r["kind"]: r["n"] for r in cur.fetchall()}
+        cur.execute("""SELECT count(*) AS total, count(*) FILTER (WHERE state = ANY(%s)) AS settled
+                       FROM review_items WHERE organization_id = %s""", (closed, org))
+        totals = cur.fetchone()
+        cur.execute("""SELECT c.id, c.business_name, count(*) AS total,
+                              count(*) FILTER (WHERE i.state = ANY(%s)) AS open
+                       FROM review_items i
+                       JOIN clients c ON c.id = i.client_id AND c.organization_id = i.organization_id
+                       WHERE i.organization_id = %s
+                       GROUP BY c.id, c.business_name ORDER BY open DESC, total DESC, c.business_name LIMIT 6""",
+                    (list(OPEN_STATES), org))
+        by_client = [{"client_id": str(r["id"]), "name": r["business_name"], "total": r["total"], "open": r["open"]}
+                     for r in cur.fetchall()]
+    return {"days": series, "open_by_kind": open_by_kind, "total": totals["total"], "settled": totals["settled"],
+            "open": totals["total"] - totals["settled"], "by_client": by_client}
+
+
 def _item(conn, org, item_id) -> dict:
     with conn.cursor() as cur:
         cur.execute("""SELECT i.*, c.business_name AS client_name FROM review_items i

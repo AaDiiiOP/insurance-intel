@@ -122,7 +122,7 @@ export default function ClientWorkspacePanel({ me, clientId, onChanged }) {
               {can('analysis.run') && ws.submissions.length > 0 && (
                 <button className="btn-primary" disabled={!!busy}
                   onClick={() => run('analyze', () => analyzeSubmission(ws.submissions[0].submission_id))}>
-                  {busy === 'analyze' ? 'Analysing (uses the local model)…' : 'Run analysis'}
+                  {busy === 'analyze' ? 'Analysing…' : 'Run analysis'}
                 </button>
               )}
             </div>
