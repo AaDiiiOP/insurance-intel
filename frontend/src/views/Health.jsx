@@ -74,6 +74,9 @@ export default function Health() {
             fails, this page usually says why.
           </p>
         </div>
+        <button className="btn-ghost" onClick={check} disabled={checking}>
+          {checking ? 'Checking…' : 'Re-check'}
+        </button>
       </header>
 
       {error && <div className="banner bad">{error}</div>}
@@ -128,18 +131,18 @@ export default function Health() {
         </table></div>
       )}
 
-      <div className="actions">
+      <div className="section">
+        <div className="section-head"><h2>Search index</h2></div>
+      <div className="actions" style={{ marginTop: 0 }}>
         <span className="hint">
           Rebuilding re-embeds every briefed document from Postgres. No
           summarising is repeated, so it is cheap — and it is how the search
           index is restored if the ChromaDB volume is ever wiped.
         </span>
-        <button className="btn-ghost" onClick={check} disabled={checking}>
-          {checking ? 'Checking…' : 'Re-check'}
-        </button>
         <button className="btn-ghost" onClick={rebuild} disabled={rebuilding}>
           {rebuilding ? 'Rebuilding…' : 'Rebuild search index'}
         </button>
+      </div>
       </div>
 
       {rebuilt && (

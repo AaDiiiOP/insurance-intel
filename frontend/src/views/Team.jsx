@@ -57,7 +57,7 @@ export default function Team({ me }) {
   }
 
   return (
-    <div>
+    <>
       <header className="page-head">
         <div>
         <p className="eyebrow">{me.organization.name}</p>
@@ -82,47 +82,56 @@ export default function Team({ me }) {
         <div className="section">
           <div className="section-head"><h2>Members</h2></div>
           <div className="table-scroll"><table className="team-table">
-            <thead><tr><th>Name</th><th>E-mail</th><th>Role</th><th>Status</th><th /></tr></thead>
+            <thead><tr><th>Name</th><th>E-mail</th><th>Role</th><th>Status</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
             <tbody>
               {members.map((m) => (
                 <tr key={m.user_id}>
                   <td>{m.display_name}</td>
                   <td>{m.email}</td>
                   <td>
-                    <select value={m.role} onChange={(e) => run(() => updateMember(m.user_id, { role: e.target.value }))}>
+                    <select aria-label={`Role of ${m.display_name}`} value={m.role} onChange={(e) => run(() => updateMember(m.user_id, { role: e.target.value }))}>
                       {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
                     </select>
                   </td>
-                  <td>
+                  <td><span className={`pill ${m.status === 'active' ? 'ok' : ''}`}>{m.status}</span></td>
+                  <td><div className="cell-actions">
                     <button className="btn-ghost kx-small"
                       onClick={() => run(() => updateMember(m.user_id, { status: m.status === 'active' ? 'suspended' : 'active' }))}>
                       {m.status === 'active' ? 'Suspend' : 'Reactivate'}
                     </button>
-                  </td>
-                  <td>
                     <button className="btn-ghost kx-small" onClick={() => run(async () => {
                       const r = await issuePasswordReset(m.user_id)
                       setOneTime({ label: `Reset code for ${m.email}`, token: r.token, expires_at: r.expires_at })
                     })}>Reset code</button>
-                  </td>
+                  </div></td>
                 </tr>
               ))}
             </tbody>
           </table></div>
+        </div>
+      )}
 
-          <h3 style={{ marginTop: 16 }}>Invite someone</h3>
-          <div className="actions" style={{ marginTop: 6 }}>
-            <input className="approve-note" style={{ maxWidth: 260 }} type="email" placeholder="name@firm.in"
-              value={email} onChange={(e) => setEmail(e.target.value)} />
-            <select value={role} onChange={(e) => setRole(e.target.value)}>
-              {ROLES.map((r) => <option key={r} value={r}>{r} — {ROLE_HELP[r]}</option>)}
-            </select>
-            <button className="btn-primary" onClick={() => run(async () => {
+      {can('users.manage') && (
+        <div className="section">
+          <div className="section-head"><h2>Invite someone</h2></div>
+          <form className="form-row" autoComplete="off" onSubmit={(e) => {
+            e.preventDefault()
+            run(async () => {
               const r = await inviteMember(email.trim(), role)
               setOneTime({ label: `Invitation code for ${r.email} (${r.role})`, token: r.token, expires_at: r.expires_at })
               setEmail('')
-            })}>Create invitation</button>
-          </div>
+            })
+          }}>
+            <label>Their e-mail
+              <input type="email" name="invitee" autoComplete="off" placeholder="name@firm.in" value={email} onChange={(e) => setEmail(e.target.value)} />
+            </label>
+            <label style={{ flexGrow: 1.6 }}>Role
+              <select value={role} onChange={(e) => setRole(e.target.value)}>
+                {ROLES.map((r) => <option key={r} value={r}>{r} — {ROLE_HELP[r]}</option>)}
+              </select>
+            </label>
+            <button className="btn-primary">Create invitation</button>
+          </form>
           {invites.length > 0 && (
             <div className="kx-meta" style={{ marginTop: 8 }}>
               Open invitations:{' '}
@@ -139,18 +148,23 @@ export default function Team({ me }) {
 
       <div className="section">
         <div className="section-head"><h2>Your password</h2></div>
-        <div className="actions" style={{ marginTop: 0 }}>
-          <input type="password" className="approve-note" style={{ maxWidth: 290 }} placeholder="Current password"
-            value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
-          <input type="password" className="approve-note" style={{ maxWidth: 290 }} placeholder="New password (10+ characters)"
-            value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
-          <button className="btn-ghost" onClick={() => run(async () => {
+        <form className="form-row" onSubmit={(e) => {
+          e.preventDefault()
+          run(async () => {
             await changePassword(pw.current, pw.next)
             setPw({ current: '', next: '' })
             setPwNote('Password changed. Your other sessions were signed out.')
-          })}>Change password</button>
-        </div>
-        {pwNote && <div className="kx-meta">{pwNote}</div>}
+          })
+        }}>
+          <label>Current password
+            <input type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
+          </label>
+          <label>New password (10+ characters)
+            <input type="password" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
+          </label>
+          <button className="btn-ghost">Change password</button>
+        </form>
+        {pwNote && <div className="kx-meta" role="status" style={{ marginTop: 12 }}>{pwNote}</div>}
       </div>
 
       {can('audit.view') && (
@@ -168,6 +182,6 @@ export default function Team({ me }) {
           </ul>
         </div>
       )}
-    </div>
+    </>
   )
 }

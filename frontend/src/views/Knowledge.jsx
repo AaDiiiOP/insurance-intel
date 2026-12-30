@@ -228,7 +228,7 @@ export default function Knowledge() {
     <>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Knowledge Core</p>
+          <p className="eyebrow">AI tools: Knowledge Core</p>
           <h1>Property Policy Intelligence</h1>
           <p className="subtitle">
             Pick a submission (a policy, its coverage schedule, an
@@ -248,28 +248,18 @@ export default function Knowledge() {
         <div className="section-head">
           <h2>Submission</h2>
         </div>
-        <div className="scope-row" style={{ marginBottom: 10 }}>
-          <label htmlFor="kc-submission-picker">Analyze</label>
-          <select
-            id="kc-submission-picker"
-            value={submissionId}
-            onChange={(e) => setSubmissionId(e.target.value)}
-            onFocus={loadSubmissions}
-          >
-            <option value="">
-              {loadingSubmissions ? 'Loading submissions…' : 'choose a submission'}
-            </option>
-            {submissions.map((s) => (
-              <option key={s.submission_id} value={s.submission_id}>
-                {s.label}
-              </option>
-            ))}
-          </select>
+        <div className="form-row">
+          <label>Submission to analyse
+            <select value={submissionId} onChange={(e) => setSubmissionId(e.target.value)} onFocus={loadSubmissions}>
+              <option value="">{loadingSubmissions ? 'Loading submissions…' : 'Choose a submission'}</option>
+              {submissions.map((s) => (
+                <option key={s.submission_id} value={s.submission_id}>{s.label}</option>
+              ))}
+            </select>
+          </label>
           <button className="btn-ghost" onClick={loadSubmissions} disabled={loadingSubmissions}>
             {loadingSubmissions ? 'Refreshing…' : 'Refresh list'}
           </button>
-        </div>
-        <div className="actions" style={{ marginTop: 0 }}>
           <button className="btn-primary" onClick={handleAnalyze} disabled={analyzing}>
             {analyzing ? 'Analyzing…' : 'Run property policy analysis'}
           </button>

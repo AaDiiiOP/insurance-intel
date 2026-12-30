@@ -10,11 +10,11 @@ import { useCountUp } from '../ui/motion'
  * A panel with nothing to show says so; nothing here is ever sample data.
  */
 const KINDS = [
-  ['fact_conflict', 'Conflicts', '#d93a1a', 'Conflict', 'conflict'],
-  ['coverage_finding', 'Coverage findings', '#6d4ae0', 'Coverage', 'coverage'],
-  ['missing_evidence', 'No evidence', '#2a2d28', 'No evidence', ''],
-  ['unverified_fact', 'Unverified facts', '#8e9488', 'Unverified', ''],
-  ['failed_document', 'Failed documents', '#f0a58f', 'Failed file', 'conflict'],
+  ['fact_conflict', 'Conflicts', '#0d1420', 'Conflict', 'conflict'],
+  ['coverage_finding', 'Coverage findings', '#1d4ed8', 'Coverage', 'coverage'],
+  ['missing_evidence', 'No evidence', '#5b8def', 'No evidence', ''],
+  ['unverified_fact', 'Unverified facts', '#a9bfe8', 'Unverified', ''],
+  ['failed_document', 'Failed documents', '#7b879b', 'Failed file', 'conflict'],
 ]
 const KIND = Object.fromEntries(KINDS.map(([id, , , short, cls]) => [id, [short, cls]]))
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -27,7 +27,7 @@ function Num({ value }) {
 
 function Kpi({ label, value, of, note, share, onClick }) {
   return (
-    <button className={`kpi ${share != null ? 'is-dark' : ''}`} onClick={onClick}>
+    <button className="kpi" onClick={onClick}>
       <span className="kpi-label">{label}</span>
       <span className="kpi-value"><Num value={value} />{of != null && <small> of {of}</small>}</span>
       {share != null
@@ -38,7 +38,7 @@ function Kpi({ label, value, of, note, share, onClick }) {
   )
 }
 
-/** Raised against settled. The hatched gap between the two lines is the work still waiting. */
+/** Raised against settled. The shaded gap between the two lines is the work still waiting. */
 function Backlog({ days }) {
   const last = days.length - 1
   const [at, setAt] = useState(last)
@@ -66,8 +66,8 @@ function Backlog({ days }) {
         <div><h2>Review backlog</h2><p>The shaded gap is work still waiting</p></div>
         <div className="readout" aria-live="polite">
           <b className="readout-day">{shortDate(d.date)}</b>
-          <span><i style={{ background: '#d93a1a' }} />Raised <b>{d.raised}</b></span>
-          <span><i style={{ background: '#6d4ae0' }} />Settled <b>{d.settled}</b></span>
+          <span><i style={{ background: '#1d4ed8' }} />Raised <b>{d.raised}</b></span>
+          <span><i style={{ background: '#0d1420' }} />Settled <b>{d.settled}</b></span>
           <span>Waiting <b>{d.raised - d.settled}</b></span>
         </div>
       </div>
@@ -80,20 +80,19 @@ function Backlog({ days }) {
             if (e.key === 'ArrowRight') { e.preventDefault(); setAt(Math.min(last, i + 1)) }
           }}>
           <defs>
-            <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V6" stroke="#8b9184" strokeWidth="1.3" /></pattern>
             <clipPath id="reveal"><rect className="chart-reveal" x="0" y="0" width={W} height="360" /></clipPath>
           </defs>
           {Array.from({ length: Math.round(top / step) + 1 }, (_, n) => n * step).map((v) => (
-            <g key={v}><path d={`M${L} ${y(v)}H${W - 8}`} stroke="#d5d9ce" /><text x={L - 10} y={y(v) + 4} textAnchor="end">{v}</text></g>
+            <g key={v}><path d={`M${L} ${y(v)}H${W - 8}`} stroke="#e3e7ee" /><text x={L - 10} y={y(v) + 4} textAnchor="end">{v}</text></g>
           ))}
           <g clipPath="url(#reveal)">
-            <path d={`M${raised.join('L')}L${[...settled].reverse().join('L')}Z`} fill="url(#hatch)" opacity="0.75" />
-            <path d={`M${raised.join('L')}`} className="dots" stroke="#d93a1a" />
-            <path d={`M${settled.join('L')}`} className="dots" stroke="#6d4ae0" />
+            <path d={`M${raised.join('L')}L${[...settled].reverse().join('L')}Z`} fill="#dfe8fd" />
+            <path d={`M${raised.join('L')}`} className="trend" stroke="#1d4ed8" />
+            <path d={`M${settled.join('L')}`} className="trend" stroke="#0d1420" />
           </g>
           <g className="cursor" style={{ transform: `translateX(${x(i)}px)` }}>
-            <path d={`M0 ${T}V${B}`} stroke="#191b18" strokeDasharray="3 3" />
-            <circle r="6" cy={y(d.raised)} fill="#d93a1a" /><circle r="6" cy={y(d.settled)} fill="#6d4ae0" />
+            <path d={`M0 ${T}V${B}`} stroke="#5c677a" strokeDasharray="3 3" />
+            <circle r="6" cy={y(d.raised)} fill="#1d4ed8" /><circle r="6" cy={y(d.settled)} fill="#0d1420" />
           </g>
           {days.map((p, n) => (last - n) % 2 === 0 && <text key={p.date} x={x(n)} y="352" textAnchor="middle">{shortDate(p.date)}</text>)}
         </svg>
@@ -121,7 +120,7 @@ function Waiting({ counts, open, onPick }) {
     <section className="panel waiting">
       <div className="panel-head"><div><h2>What is waiting</h2><p>Open items by type</p></div></div>
       <svg viewBox="0 0 260 142" className="gauge" role="img" aria-label={`${plural(open, 'open item')}: ${rows.map((r) => `${r.n} ${r.label.toLowerCase()}`).join(', ')}`}>
-        <path d="M30 130A100 100 0 0 1 230 130" stroke="#dfe2d8" strokeWidth="17" fill="none" />
+        <path d="M30 130A100 100 0 0 1 230 130" stroke="#e6eaf1" strokeWidth="17" fill="none" />
         {arcs.map((r) => (
           <path key={r.id} d="M30 130A100 100 0 0 1 230 130" fill="none" stroke={r.color} className={hot && hot !== r.id ? 'is-dim' : ''}
             strokeWidth={hot === r.id ? 23 : 17} strokeDasharray={`${Math.max(1, r.size - (arcs.length > 1 ? 4 : 0))} 400`} strokeDashoffset={-r.from}
@@ -138,6 +137,30 @@ function Waiting({ counts, open, onPick }) {
           </button>
         ))}
       </div>
+    </section>
+  )
+}
+
+/** Shown until there is something to review. A step is ticked only when its rows exist. */
+function FirstSteps({ carriers, clients, go, can }) {
+  const steps = [
+    { title: 'Add a carrier', text: 'Upload an insurer’s policy wordings and brief them.', done: carriers?.length > 0, action: 'Add a carrier', to: ['upload'], show: can('carriers.edit') },
+    { title: 'Add a client', text: 'Record the business and the risk you want covered.', done: clients?.length > 0, action: 'Add a client', to: ['clients', 'new'], show: can('clients.edit') },
+    { title: 'Analyse the client’s documents', text: 'Open the client and upload its papers. The review backlog then appears here.', done: false, action: 'Go to clients', to: ['clients'], show: true },
+  ]
+  const next = steps.findIndex((s) => !s.done)
+  return (
+    <section className="panel">
+      <h2>Get started</h2>
+      <ol className="steps">
+        {steps.map((s, i) => (
+          <li key={s.title} className={s.done ? 'is-done' : i === next ? 'is-next' : ''}>
+            <span className="mark">{s.done ? <Icon name="check" size={16} /> : i + 1}</span>
+            <div><b>{s.title}</b><small>{s.text}</small></div>
+            {s.show && <button className={i === next ? 'btn-primary' : 'btn-ghost'} onClick={() => go(...s.to)}>{s.action}</button>}
+          </li>
+        ))}
+      </ol>
     </section>
   )
 }
@@ -173,7 +196,6 @@ export default function Home({ me, go, onOpenClient }) {
   // Only things that are genuinely waiting. With nothing to do, the panel is left out.
   const todo = [
     down.length && { key: 'services', urgent: true, text: `${plural(down.length, 'service')} not running. Briefing and matching may fail.`, action: 'Open settings', to: ['health'] },
-    carriers?.length === 0 && { key: 'nocarriers', text: 'No carriers yet. Add an insurer’s policy wordings to begin.', action: 'Add a carrier', to: ['upload'] },
     unbriefed.length && { key: 'unbriefed', text: `${plural(unbriefed.length, 'carrier')} uploaded but not briefed: ${unbriefed[0].name}${unbriefed.length > 1 ? ' and others' : ''}`, action: 'Go to carriers', to: ['carriers'] },
     unmatched.length && { key: 'unmatched', text: `${plural(unmatched.length, 'client')} with no cover matched yet`, action: 'Go to clients', to: ['clients'] },
   ].filter(Boolean)
@@ -197,14 +219,14 @@ export default function Home({ me, go, onOpenClient }) {
       {error && <div className="banner bad" role="alert">{error}</div>}
 
       <section className="kpis" aria-label="Key numbers">
-        <Kpi label="Review items settled" value={review?.settled} of={review?.total}
-          share={review ? (review.total ? Math.round((review.settled / review.total) * 100) : 0) : 0} onClick={() => go('review-queue')} />
+        <Kpi label="Review items settled" value={review?.settled} of={review?.total || null} note={review && 'Nothing to review yet'}
+          share={review?.total ? Math.round((review.settled / review.total) * 100) : null} onClick={() => go('review-queue')} />
         <Kpi label="Clients on file" value={stats?.clients} onClick={() => go('clients')}
-          note={clients && (unmatched.length ? `${unmatched.length} not matched to cover yet` : 'All matched to cover')} />
-        <Kpi label="Carriers briefed" value={stats?.carriers_briefed} of={stats?.carriers} onClick={() => go('carriers')}
-          note={carriers && (unbriefed.length ? `${unbriefed.length} waiting for a briefing` : 'None waiting')} />
-        <Kpi label="Drafts signed off" value={stats?.drafts_approved} of={stats?.drafts} onClick={() => go('review')}
-          note={stats && (drafting ? `${drafting} still being worked on` : 'None waiting')} />
+          note={clients && (!clients.length ? 'None added yet' : unmatched.length ? `${unmatched.length} not matched to cover yet` : 'All matched to cover')} />
+        <Kpi label="Carriers briefed" value={stats?.carriers_briefed} of={stats?.carriers || null} onClick={() => go('carriers')}
+          note={carriers && (!carriers.length ? 'None added yet' : unbriefed.length ? `${unbriefed.length} waiting for a briefing` : 'None waiting')} />
+        <Kpi label="Drafts signed off" value={stats?.drafts_approved} of={stats?.drafts || null} onClick={() => go('review')}
+          note={stats && (!stats.drafts ? 'None written yet' : drafting ? `${drafting} still being worked on` : 'None waiting')} />
       </section>
 
       {todo.length > 0 && (
@@ -221,10 +243,7 @@ export default function Home({ me, go, onOpenClient }) {
 
       {!review && !error && <div className="split"><div className="panel skeleton" /><div className="panel skeleton" /></div>}
       {review && review.total === 0 && (
-        <section className="panel empty">
-          <p>The review backlog appears here once a client’s documents have been analysed.</p>
-          <button className="btn-primary" onClick={() => go('clients')}>Go to clients</button>
-        </section>
+        <FirstSteps carriers={carriers} clients={clients} go={go} can={can} />
       )}
       {review?.total > 0 && (
         <>
@@ -249,16 +268,13 @@ export default function Home({ me, go, onOpenClient }) {
               </div>
             </section>
             <section className="panel">
-              <div className="panel-head"><div><h2>Clients</h2><p>Items settled and <b className="hot">open</b></p></div></div>
+              <div className="panel-head"><div><h2>Clients</h2><p>Share of review items still <b className="hot">open</b></p></div></div>
               {review.by_client.length === 0 && <p className="kx-meta">No review items are linked to a client yet.</p>}
               {review.by_client.map((c) => {
-                // One line per item, up to 28 lines; larger totals are scaled to fit.
-                const ticks = Math.min(28, c.total)
-                const open = c.open ? Math.max(1, Math.round((c.open / c.total) * ticks)) : 0
                 return (
                   <button key={c.client_id} className="client-row" onClick={() => onOpenClient(c.client_id)}>
                     <span className="client-name">{c.name}</span><span><b>{c.open}</b> of {c.total} open</span>
-                    <span className="ticks" aria-hidden="true">{Array.from({ length: ticks }, (_, n) => <i key={n} className={n < open ? 'on' : ''} style={{ '--n': n }} />)}</span>
+                    <span className="client-bar" aria-hidden="true"><i style={{ '--w': `${(c.open / c.total) * 100}%` }} /></span>
                   </button>
                 )
               })}

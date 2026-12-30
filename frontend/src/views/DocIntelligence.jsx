@@ -376,30 +376,20 @@ export default function DocIntelligence() {
           <h2>Submission</h2>
         </div>
 
-        <div className="scope-row" style={{ marginBottom: 10 }}>
-          <label htmlFor="submission-picker">Working in</label>
-          <select
-            id="submission-picker"
-            value={submissionId}
-            onChange={(e) => selectSubmission(e.target.value)}
-          >
-            <option value="">no submission — score documents one at a time</option>
-            {submissions.map((s) => (
-              <option key={s.submission_id} value={s.submission_id}>
-                {s.label}
-              </option>
-            ))}
-          </select>
+        <div className="form-row">
+          <label>Working in
+            <select value={submissionId} onChange={(e) => selectSubmission(e.target.value)}>
+              <option value="">No submission — score documents one at a time</option>
+              {submissions.map((s) => (
+                <option key={s.submission_id} value={s.submission_id}>{s.label}</option>
+              ))}
+            </select>
+          </label>
         </div>
-
-        <div className="actions" style={{ marginTop: 0 }}>
-          <input
-            className="approve-note"
-            style={{ maxWidth: 380 }}
-            placeholder="New submission name — e.g. a company name"
-            value={newLabel}
-            onChange={(e) => setNewLabel(e.target.value)}
-          />
+        <div className="form-row">
+          <label>New submission name
+            <input placeholder="For example, a company name" value={newLabel} onChange={(e) => setNewLabel(e.target.value)} />
+          </label>
           <button className="btn-ghost" onClick={handleCreateSubmission} disabled={creating}>
             {creating ? 'Creating…' : '+ New submission'}
           </button>

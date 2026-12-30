@@ -151,9 +151,9 @@ function Workspace({ me, setMe }) {
       <aside className="sidebar">
         <div className="brand">
           <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
-            <rect width="34" height="34" rx="11" fill="#191b18" />
-            <path d="M9 25 17 8l8 17" fill="none" stroke="#fbfcf8" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx="17" cy="20.5" r="2.4" fill="#ff6a45" />
+            <rect width="34" height="34" rx="11" fill="#0d1420" />
+            <path d="M9 25 17 8l8 17" fill="none" stroke="#ffffff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="17" cy="20.5" r="2.4" fill="#6b9bff" />
           </svg>
           <h2 className="wordmark">Aurevia<span> BrokerOS</span></h2>
         </div>

@@ -1,6 +1,6 @@
 # Aurevia BrokerOS
 
-**Version: 0.19.0** (see `frontend/package.json` — the one version number
+**Version: 0.20.0** (see `frontend/package.json` — the one version number
 for the whole project; bump it there on every release)
 
 **Status (stated precisely, 2026-10-02):**
@@ -35,6 +35,7 @@ for the whole project; bump it there on every release)
 | v0.17.0 — Phase 2D Renewal & Submission | Renewal comparison per client (expiring vs renewal period via the Phase 1C engine, evidence and dates, not-restated never "removed", conflicts kept); submission DRAFT built from existing values with state and evidence; explicit readiness rules with reasoned exceptions; DRAFT → NEEDS_INFORMATION → READY_FOR_REVIEW → APPROVED → EXPORTED enforced on the server; approval tied to a content fingerprint and stale on change; DOCX draft export, audited; nothing sent to insurers. 273/273 tests; model-off gates unchanged (sandbox). **Phase 2D: COMPLETE — development gate passed (Docker reported passing by the developer); not production-ready, no RLS.** See `PHASE_2D_STATUS.md`. |
 | v0.18.0 — Live deployment | Optional hosted AI: `AI_PROVIDER=openai` uses any OpenAI-compatible API (Gemini, OpenAI, Claude) for generation and embeddings, with retries on rate limits; local Ollama stays the default. Deploy files: `render.yaml` + `backend/Dockerfile.render` (backend on Render), `frontend/vercel.json` (frontend on Vercel, `/api` forwarded to Render so the sign-in cookie stays first-party), Neon Postgres, optional Chroma Cloud. Sign-in rate limit can use the real visitor address behind the proxy (`AUTH_CLIENT_IP_HEADER`); cookie SameSite configurable. Step-by-step guide: **`DEPLOY.md`**. 280/280 tests. **Demo/pilot only — synthetic data; not production-ready, no RLS.** |
 | v0.19.0 — New interface | One design system for every screen (`frontend/src/index.css`), grouped sidebar that collapses, phone menu, Ctrl/⌘ K search across clients, pages and actions, addresses per screen (Back, refresh and bookmarks work), Home with a real review backlog chart and open items by type, styled confirm dialogs, Copy button for invitation codes. New read-only `GET /review-summary`. No change to the AI, extraction, review rules or permissions. 282/282 tests. |
+| v0.20.0 — Professional look | Black, white and blue design with a fixed background. Every section is a white panel, controls sit on aligned rows, the sidebar menu scrolls on its own so nothing is cut off, first-run steps on Home, subtle motion only. Every option kept. Vercel now always calls the backend through `/api` (fixes sign-in). No backend change. |
 
 ## Make it live (Vercel + Render + Neon + AI API)
 
